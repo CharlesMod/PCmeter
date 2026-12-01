@@ -584,9 +584,9 @@ class Service(QObject):
             print(f"[kwin] {window_caption} frame left={left} top={top} right={right} bottom={bottom} "
                   f"({right - left}x{bottom - top})", file=sys.stderr, flush=True)
 
-    @Slot(str, int, int)
-    def moved(self, window_caption, x, y):
-        self.ctl.window_moved(window_caption, x, y)
+    @Slot(str, int, int, str, int, int)
+    def moved(self, window_caption, x, y, output, right, top):
+        self.ctl.window_moved(window_caption, x, y, output, right, top)
 
 
 class Controller(QObject):
@@ -773,14 +773,25 @@ class Controller(QObject):
         for key, label in CARDS:
             pos = self.store.value(f"{key}/wlpos")
             if isinstance(pos, (list, tuple)) and len(pos) == 2:
-                saved[caption(label)] = (int(pos[0]), int(pos[1]))
+                entry = {"x": int(pos[0]), "y": int(pos[1])}
+                out = self.store.value(f"{key}/wlout")
+                if out:
+                    entry.update(out=str(out), dr=int(self.store.value(f"{key}/wldr", 0)), dt=int(self.store.value(f"{key}/wldt", 0)))
+                saved[caption(label)] = entry
         order = [caption(label) for _, label in reversed(CARDS)]   # right to left: GPU, then CPU
         self.placer.load(order, saved, self.above, DEBUG, (SNAP_PX, SNAP_FRACTION))
 
-    def window_moved(self, window_caption, x, y):
+    def window_moved(self, window_caption, x, y, output="", right=0, top=0):
+        """The KWin script reports a finished user move (or the one-time migration of an old absolute
+        position): saved as an offset from the right and top edges of its output, plus the absolute
+        position as the fallback."""
         for key, label in CARDS:
             if caption(label) == window_caption:
                 self.store.setValue(f"{key}/wlpos", [x, y])
+                if output:
+                    self.store.setValue(f"{key}/wlout", output)
+                    self.store.setValue(f"{key}/wldr", right)
+                    self.store.setValue(f"{key}/wldt", top)
 
     def default_zoom(self):
         """The zoom the full-width cards share at their default size: the largest at which every card's content
