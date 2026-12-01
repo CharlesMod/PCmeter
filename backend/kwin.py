@@ -56,8 +56,7 @@ function standIn(w, g) {
 }
 
 // Saved position, per card: {out, dr, dt} = output name, gap from that output's right edge to the
-// card's right edge, gap from its top edge; or the old absolute {x, y} (migrated to the former as
-// soon as it falls inside a screen). While the saved output is missing (early in the session, or
+// card's right edge, gap from its top edge; or the old absolute {x, y} (replaced by the former at the next move). While the saved output is missing (early in the session, or
 // unplugged) the card sits at the stand-in spot, and the saved value is left alone.
 function place(w) {
   const g = w.frameGeometry;
@@ -67,13 +66,7 @@ function place(w) {
     const o = outputNamed(s.out);
     if (o) { const r = o.geometry; p = [r.x + r.width - g.width - s.dr, r.y + s.dt]; }
   } else if (s) {
-    p = [s.x, s.y];
-    const o = outputAt(s.x + g.width / 2, s.y + 1);
-    if (o) {
-      const r = o.geometry;
-      s.out = o.name; s.dr = Math.round(r.x + r.width - g.width - s.x); s.dt = Math.round(s.y - r.y);
-      callDBus(SERVICE, PATH, IFACE, "moved", w.caption, Math.round(s.x), Math.round(s.y), s.out, s.dr, s.dt);
-    }
+    p = [s.x, s.y];   // old absolute position: used as is until the next move saves it relative to an output
   }
   if (!p) p = standIn(w, g);
   if (Math.round(g.x) == Math.round(p[0]) && Math.round(g.y) == Math.round(p[1])) return;
